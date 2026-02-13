@@ -7,8 +7,8 @@ import PhotoGalleryScreen from './components/PhotoGalleryScreen';
 import ProposalScreen from './components/ProposalScreen';
 import SuccessScreen from './components/SuccessScreen';
 
-// Romantic instrumental music URL
-const MUSIC_URL = "https://cdn.pixabay.com/audio/2024/01/15/audio_2e2566db65.mp3";
+// Romantic instrumental music URL (Kevin MacLeod - Touching Moments)
+const MUSIC_URL = "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c4/Kevin_MacLeod_-_Touching_Moments.ogg/Kevin_MacLeod_-_Touching_Moments.ogg.mp3";
 
 export default function App() {
   const [screen, setScreen] = useState(0);
@@ -17,27 +17,44 @@ export default function App() {
 
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.volume = 0.4; // Set gentle volume
+      audioRef.current.volume = 0.6; // Set gentle volume
     }
   }, []);
 
   const handleStart = () => {
     setScreen(1);
     if (audioRef.current) {
-      audioRef.current.play().then(() => {
-        setIsMusicPlaying(true);
-      }).catch(err => console.log("Audio play failed:", err));
+      // safe play with promise handling
+      const playPromise = audioRef.current.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            setIsMusicPlaying(true);
+          })
+          .catch((error) => {
+            if (error.name !== 'AbortError') {
+              console.log("Audio play prevented or interrupted:", error);
+            }
+            setIsMusicPlaying(false);
+          });
+      }
     }
   };
 
   const toggleMusic = () => {
     if (audioRef.current) {
-      if (isMusicPlaying) {
-        audioRef.current.pause();
+      if (audioRef.current.paused) {
+        audioRef.current.play()
+          .then(() => setIsMusicPlaying(true))
+          .catch(e => {
+            if (e.name !== 'AbortError') {
+              console.error("Play failed:", e);
+            }
+          });
       } else {
-        audioRef.current.play();
+        audioRef.current.pause();
+        setIsMusicPlaying(false);
       }
-      setIsMusicPlaying(!isMusicPlaying);
     }
   };
 
@@ -45,7 +62,11 @@ export default function App() {
     <div className="min-h-screen w-full bg-gradient-to-br from-pink-100 via-purple-100 to-rose-200 overflow-hidden font-body text-gray-800 relative select-none">
 
       {/* Background Audio */}
-      <audio ref={audioRef} loop src={MUSIC_URL} />
+      <audio ref={audioRef} loop>
+        <source src="https://upload.wikimedia.org/wikipedia/commons/e/e6/Gymnop%C3%A9die_No._1.ogg" type="audio/ogg" />
+        <source src="https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e6/Gymnop%C3%A9die_No._1.ogg/Gymnop%C3%A9die_No._1.ogg.mp3" type="audio/mpeg" />
+        Your browser does not support the audio element.
+      </audio>
 
       {/* Music Control Button */}
       {screen > 0 && (
